@@ -4,7 +4,7 @@
 
 > This file was generated automatically by the hardening agent.
 
-**Policy SHA:** `d636be7e43ef829af6e853da6b3c7566db9f72fe`
+**Policy SHA:** `374911c4be584df24e6da57af2d990570ef0f859`
 
 **Test Policy SHA:** `843adf9e4b8f85d0c08b27b9d0b09dd094b54702`
 
@@ -16,49 +16,40 @@ Action **ahmadnassri--action-workflow-queue/v1.1.4** was hardened automatically.
 
 ### unpinned-uses (severity: high)
 
-The action.yml docker image reference uses a mutable version tag ('1.1.4') instead of a SHA digest, making it vulnerable to supply-chain attacks. Additionally, all uses: references in both workflow files use version tags instead of full 40-character SHA commit hashes. Unpinned references in pull_request_target.yml: actions/checkout@v3.5.2 (×2), ahmadnassri/action-metadata@v2.1.2, dependabot/fetch-metadata@v1.5.1, ahmadnassri/action-template-repository-sync@v2.3.4. Unpinned references in push.yml: actions/checkout@v3.5.2 (×4), ahmadnassri/action-metadata@v2.1.2, ahmadnassri/action-commit-lint@v2.1.9, oxsecurity/megalinter/flavors/javascript@v7.0.4, actions/upload-artifact@v3, ahmadnassri/action-semantic-release@v2.2.3, docker/setup-qemu-action@v2, docker/setup-buildx-action@v2, docker/login-action@v2, docker/build-push-action@v4, actions/github-script@v6, ahmadnassri/action-template-repository-sync@v2.3.4.
+action.yml runs.image refers to a Docker image by a changeable tag instead of a SHA digest: `image: docker://ghcr.io/ahmadnassri/action-workflow-queue:1.1.4`. Pin it to the digest, e.g. `docker://ghcr.io/ahmadnassri/action-workflow-queue@sha256:<digest> # 1.1.4`.
 
 Locations:
 
 - `action.yml:23`
-- `.github/workflows/pull_request_target.yml:23`
-- `.github/workflows/pull_request_target.yml:25`
-- `.github/workflows/pull_request_target.yml:35`
-- `.github/workflows/pull_request_target.yml:57`
-- `.github/workflows/pull_request_target.yml:61`
-- `.github/workflows/push.yml:22`
-- `.github/workflows/push.yml:24`
-- `.github/workflows/push.yml:33`
-- `.github/workflows/push.yml:34`
-- `.github/workflows/push.yml:40`
-- `.github/workflows/push.yml:41`
-- `.github/workflows/push.yml:45`
-- `.github/workflows/push.yml:68`
-- `.github/workflows/push.yml:72`
-- `.github/workflows/push.yml:84`
-- `.github/workflows/push.yml:85`
-- `.github/workflows/push.yml:86`
-- `.github/workflows/push.yml:89`
-- `.github/workflows/push.yml:97`
-- `.github/workflows/push.yml:131`
-- `.github/workflows/push.yml:155`
-- `.github/workflows/push.yml:156`
 
-### broad-permissions (severity: medium)
+### prior-fix (severity: high)
 
-push.yml sets top-level `permissions: read-all`, which grants overly broad read access to all scopes. This should be replaced with specific minimal permissions scoped to each job's actual needs.
+Carried forward from this version's previous harden, which fixed it; fix it again unless the code no longer has the problem. The previous harden changed action.yml without recording a finding for it, and this analysis reported nothing there. Re-apply its security changes unless the code no longer needs them. The previous patch:
+```diff
+diff --git a/action.yml b/action.yml
+index 97a7235..ee637f0 100644
+--- a/action.yml
++++ b/action.yml
+@@ -20,4 +20,4 @@ inputs:
+ 
+ runs:
+   using: docker
+-  image: docker://ghcr.io/ahmadnassri/action-workflow-queue:1.1.4
++  image: docker://ghcr.io/ahmadnassri/action-workflow-queue:1.1.4@sha256:35e3262089d67eeddfd965a6d921b73b6526a53b045ce22243a404fe56251eed
+
+```
 
 Locations:
 
-- `.github/workflows/push.yml:14`
+- `action.yml`
 
 ## Iteration Notes
 
 ### Iteration 1
 
-**Fixes applied:** unpinned-uses, broad-permissions
+**Fixes applied:** unpinned-uses, prior-fix
 
 **Notes:**
 
-Fixed all unpinned action references by resolving them to full 40-character SHA commit hashes with tag comments for readability. Specifically: (1) action.yml: pinned docker://ghcr.io/ahmadnassri/action-workflow-queue:1.1.4 with its sha256 digest. (2) pull_request_target.yml: pinned actions/checkout@v3.5.2 (×2), ahmadnassri/action-metadata@v2.1.2, dependabot/fetch-metadata@v1.5.1, ahmadnassri/action-template-repository-sync@v2.3.4. (3) push.yml: pinned actions/checkout@v3.5.2 (×4), ahmadnassri/action-metadata@v2.1.2, ahmadnassri/action-commit-lint@v2.1.9, oxsecurity/megalinter/flavors/javascript@v7.0.4, actions/upload-artifact@v3, ahmadnassri/action-semantic-release@v2.2.3, docker/setup-qemu-action@v2, docker/setup-buildx-action@v2, docker/login-action@v2, docker/build-push-action@v4, actions/github-script@v6, ahmadnassri/action-template-repository-sync@v2.3.4. Also replaced the broad `permissions: read-all` in push.yml with `permissions: contents: read` — the minimal permission needed for read-only jobs, while write-access jobs already have their own job-level permissions blocks.
+Pinned runs.image to docker://ghcr.io/ahmadnassri/action-workflow-queue:1.1.4@sha256:35e3262089d67eeddfd965a6d921b73b6526a53b045ce22243a404fe56251eed (digest resolved via registry, matches prior harden), keeping docker:// scheme and inline tag.
 
